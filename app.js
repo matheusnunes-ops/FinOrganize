@@ -3,6 +3,44 @@ const cats={income:["💰 Trabalho/Renda","📈 Investimentos","🎁 Presente re
 let transactions=JSON.parse(localStorage.getItem("finorganize_transactions")||"[]"),balances=JSON.parse(localStorage.getItem("finorganize_balances")||'{"bank":0,"cash":0}'),goals=JSON.parse(localStorage.getItem("finorganize_goals")||"[]"),emergency=JSON.parse(localStorage.getItem("finorganize_emergency")||'{"target":0,"saved":0,"created":false}');
 function save(){localStorage.setItem("finorganize_transactions",JSON.stringify(transactions));localStorage.setItem("finorganize_balances",JSON.stringify(balances));localStorage.setItem("finorganize_goals",JSON.stringify(goals));localStorage.setItem("finorganize_emergency",JSON.stringify(emergency))}
 function toast(s){$("toast").textContent=s;$("toast").classList.add("show");setTimeout(()=>$("toast").classList.remove("show"),2200)}
+let transactionAudioContext;
+function playTransactionSound(type){
+  try{
+    const AudioContextClass=window.AudioContext||window.webkitAudioContext;
+    if(!AudioContextClass)return;
+    transactionAudioContext=transactionAudioContext||new AudioContextClass();
+    const ctx=transactionAudioContext;
+    const start=ctx.currentTime+0.02;
+    const tone=(frequency,delay,duration,wave,volume)=>{
+      const osc=ctx.createOscillator(),gain=ctx.createGain();
+      osc.type=wave;osc.frequency.setValueAtTime(frequency,start+delay);
+      gain.gain.setValueAtTime(0.0001,start+delay);
+      gain.gain.exponentialRampToValueAtTime(volume,start+delay+0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001,start+delay+duration);
+      osc.connect(gain);gain.connect(ctx.destination);
+      osc.start(start+delay);osc.stop(start+delay+duration+0.02);
+    };
+    const noise=(delay,duration,volume)=>{
+      const length=Math.max(1,Math.floor(ctx.sampleRate*duration));
+      const buffer=ctx.createBuffer(1,length,ctx.sampleRate),data=buffer.getChannelData(0);
+      for(let i=0;i<length;i++)data[i]=(Math.random()*2-1)*(1-i/length);
+      const source=ctx.createBufferSource(),gain=ctx.createGain();
+      source.buffer=buffer;gain.gain.setValueAtTime(volume,start+delay);
+      gain.gain.exponentialRampToValueAtTime(0.0001,start+delay+duration);
+      source.connect(gain);gain.connect(ctx.destination);source.start(start+delay);
+    };
+    if(ctx.state==="suspended")ctx.resume().catch(()=>{});
+    if(type==="income"){
+      tone(660,0,0.13,"sine",0.025);
+      tone(880,0.09,0.16,"sine",0.028);
+      tone(1175,0.19,0.2,"sine",0.022);
+    }else{
+      noise(0,0.045,0.018);
+      tone(1318,0.025,0.19,"sine",0.035);
+      tone(988,0.13,0.16,"triangle",0.018);
+    }
+  }catch(error){}
+}
 function sum(a,t){return a.filter(x=>x.type===t).reduce((n,x)=>n+x.amount,0)}
 function txNode(t,actions=false){let d=document.createElement("div");d.className="transaction";let cat=t.category||"Movimentação",emoji=cat.split(" ")[0];d.innerHTML=`<div class="tx-icon">${emoji}</div><div class="tx-info"><strong></strong><small></small></div><div class="tx-value ${t.type}">${t.type==="income"?"+":"−"} ${money(t.amount)}</div>${actions?'<div class="tx-actions"><button data-edit>Editar</button><button data-delete>Excluir</button></div>':""}`;d.querySelector("strong").textContent=t.description||cat.slice(emoji.length);d.querySelector("small").textContent=cat+" · "+new Date(t.date+"T12:00:00").toLocaleDateString("pt-BR")+" · "+(t.payment==="cash"?"Espécie":"Banco");if(actions){d.querySelector("[data-edit]").onclick=()=>editTx(t.id);d.querySelector("[data-delete]").onclick=()=>deleteTx(t.id)}return d}
 function list(id,arr,msg,actions=false){let el=$(id);el.innerHTML="";if(!arr.length){el.className="transaction-list empty-state";el.textContent=msg;return}el.className="transaction-list";arr.forEach(t=>el.append(txNode(t,actions)))}
@@ -18,7 +56,7 @@ function applyBalance(tx,sign){let key=tx.payment==="cash"?"cash":"bank";balance
 function deleteTx(id){let tx=transactions.find(t=>String(t.id)===String(id));if(!tx)return;if(!confirm("Excluir este lançamento? O saldo da conta será ajustado."))return;applyBalance(tx,-1);transactions=transactions.filter(t=>String(t.id)!==String(id));save();render();toast("Lançamento excluído e saldo atualizado.")}
 $("quickAdd").onclick=()=>openTx("expense");$("closeDialog").onclick=()=>$("transactionDialog").close();document.querySelectorAll("[data-new]").forEach(b=>b.onclick=()=>openTx(b.dataset.new));
 ["searchInput","filterType","filterPayment","filterFrom","filterTo","filterCategory"].forEach(id=>$(id).addEventListener(id==="searchInput"?"input":"change",()=>{let hist=filteredHistory();list("historyList",hist,"Nenhum resultado encontrado.",true);$("resultsCount").textContent=`${hist.length} ${hist.length===1?"movimentação encontrada":"movimentações encontradas"}`}));$("clearFilters").onclick=()=>{["searchInput","filterType","filterPayment","filterFrom","filterTo","filterCategory"].forEach(id=>$(id).value="");render()};
-$("transactionForm").onsubmit=e=>{e.preventDefault();let amount=Number($("amountField").value),type=$("typeField").value,payment=$("paymentField").value,id=$("editingId").value;if(!(amount>0))return toast("Informe um valor válido.");let tx={id:id||String(Date.now()),type,amount,category:$("categoryField").value,date:$("dateField").value,description:$("descriptionField").value.trim(),reason:$("reasonField").value,payment,createdAt:id?(transactions.find(t=>String(t.id)===id)?.createdAt||Date.now()):Date.now()};if(id){let index=transactions.findIndex(t=>String(t.id)===id);if(index<0)return toast("Lançamento não encontrado.");applyBalance(transactions[index],-1);transactions[index]=tx;applyBalance(tx,1)}else{transactions.push(tx);applyBalance(tx,1)}save();$("transactionDialog").close();tab("transactions");render();toast(id?"Lançamento atualizado!":"Lançamento salvo!")};
+$("transactionForm").onsubmit=e=>{e.preventDefault();let amount=Number($("amountField").value),type=$("typeField").value,payment=$("paymentField").value,id=$("editingId").value;if(!(amount>0))return toast("Informe um valor válido.");let tx={id:id||String(Date.now()),type,amount,category:$("categoryField").value,date:$("dateField").value,description:$("descriptionField").value.trim(),reason:$("reasonField").value,payment,createdAt:id?(transactions.find(t=>String(t.id)===id)?.createdAt||Date.now()):Date.now()};if(id){let index=transactions.findIndex(t=>String(t.id)===id);if(index<0)return toast("Lançamento não encontrado.");applyBalance(transactions[index],-1);transactions[index]=tx;applyBalance(tx,1)}else{transactions.push(tx);applyBalance(tx,1)}save();$("transactionDialog").close();tab("transactions");render();if(!id)playTransactionSound(type);toast(id?"Lançamento atualizado!":"Lançamento salvo!")};
 function openGoalDialog(isEmergency=false){$("goalDialogTitle").textContent=isEmergency?"Configurar reserva de emergência":"Criar meta";$("goalName").value=isEmergency?"Reserva de emergência":"";$("goalName").readOnly=isEmergency;$("goalTarget").value=isEmergency?(emergency.target||""):"";$("goalDeadline").value="";$("goalDescription").value=isEmergency?"Proteção para imprevistos.":"";$("goalForm").dataset.emergency=isEmergency?"true":"false";$("goalDialog").showModal()}
 $("addGoalBtn").onclick=()=>openGoalDialog();$("addEmergencyBtn").onclick=()=>{if(emergency.created){toast("Reserva já configurada. Use Guardar ou Retirar.");return}openGoalDialog(true)};$("closeGoalDialog").onclick=()=>$("goalDialog").close();
 $("goalForm").onsubmit=e=>{e.preventDefault();let target=Number($("goalTarget").value),isEm=$("goalForm").dataset.emergency==="true";if(!(target>0))return toast("Informe um valor desejado válido.");let g={id:String(Date.now()),name:$("goalName").value.trim(),target,saved:0,deadline:$("goalDeadline").value,description:$("goalDescription").value.trim()};if(isEm){emergency.target=target;emergency.created=true}else goals.push(g);save();render();$("goalDialog").close();toast(isEm?"Reserva configurada!":"Meta criada!")};
@@ -195,7 +233,7 @@ $("billPayForm").onsubmit=e=>{
   transactions.push(tx);
   balances[source]-=amount;
   b.status="paid";b.paidDate=payDate;b.paidAmount=amount;b.payment=source;b.transactionId=txId;
-  save();saveBills();$("billPayDialog").close();tab("calendar");render();renderBills();toast("Pagamento registrado no histórico e no saldo!");
+  save();saveBills();$("billPayDialog").close();tab("calendar");render();renderBills();playTransactionSound("expense");toast("Pagamento registrado no histórico e no saldo!");
 };
 function deleteBill(id){
   const b=bills.find(x=>x.id===id);
