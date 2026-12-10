@@ -4,40 +4,41 @@ let transactions=JSON.parse(localStorage.getItem("finorganize_transactions")||"[
 function save(){localStorage.setItem("finorganize_transactions",JSON.stringify(transactions));localStorage.setItem("finorganize_balances",JSON.stringify(balances));localStorage.setItem("finorganize_goals",JSON.stringify(goals));localStorage.setItem("finorganize_emergency",JSON.stringify(emergency))}
 function toast(s){$("toast").textContent=s;$("toast").classList.add("show");setTimeout(()=>$("toast").classList.remove("show"),2200)}
 let transactionAudioContext;
-function playTransactionSound(type){
+function unlockTransactionAudio(){
   try{
     const AudioContextClass=window.AudioContext||window.webkitAudioContext;
     if(!AudioContextClass)return;
     transactionAudioContext=transactionAudioContext||new AudioContextClass();
+    if(transactionAudioContext.state==="suspended")transactionAudioContext.resume().catch(()=>{});
+  }catch(error){}
+}
+document.addEventListener("pointerdown",unlockTransactionAudio,{passive:true});
+document.addEventListener("keydown",unlockTransactionAudio);
+async function playTransactionSound(type){
+  try{
+    unlockTransactionAudio();
     const ctx=transactionAudioContext;
-    const start=ctx.currentTime+0.02;
+    if(!ctx)return;
+    if(ctx.state==="suspended")await ctx.resume();
+    const start=ctx.currentTime+0.04;
     const tone=(frequency,delay,duration,wave,volume)=>{
       const osc=ctx.createOscillator(),gain=ctx.createGain();
-      osc.type=wave;osc.frequency.setValueAtTime(frequency,start+delay);
+      osc.type=wave;
+      osc.frequency.setValueAtTime(frequency,start+delay);
       gain.gain.setValueAtTime(0.0001,start+delay);
-      gain.gain.exponentialRampToValueAtTime(volume,start+delay+0.012);
+      gain.gain.exponentialRampToValueAtTime(volume,start+delay+0.015);
       gain.gain.exponentialRampToValueAtTime(0.0001,start+delay+duration);
       osc.connect(gain);gain.connect(ctx.destination);
-      osc.start(start+delay);osc.stop(start+delay+duration+0.02);
+      osc.start(start+delay);osc.stop(start+delay+duration+0.03);
     };
-    const noise=(delay,duration,volume)=>{
-      const length=Math.max(1,Math.floor(ctx.sampleRate*duration));
-      const buffer=ctx.createBuffer(1,length,ctx.sampleRate),data=buffer.getChannelData(0);
-      for(let i=0;i<length;i++)data[i]=(Math.random()*2-1)*(1-i/length);
-      const source=ctx.createBufferSource(),gain=ctx.createGain();
-      source.buffer=buffer;gain.gain.setValueAtTime(volume,start+delay);
-      gain.gain.exponentialRampToValueAtTime(0.0001,start+delay+duration);
-      source.connect(gain);gain.connect(ctx.destination);source.start(start+delay);
-    };
-    if(ctx.state==="suspended")ctx.resume().catch(()=>{});
     if(type==="income"){
-      tone(660,0,0.13,"sine",0.025);
-      tone(880,0.09,0.16,"sine",0.028);
-      tone(1175,0.19,0.2,"sine",0.022);
+      tone(587,0,0.16,"sine",0.075);
+      tone(784,0.11,0.18,"sine",0.085);
+      tone(1047,0.23,0.24,"sine",0.075);
     }else{
-      noise(0,0.045,0.018);
-      tone(1318,0.025,0.19,"sine",0.035);
-      tone(988,0.13,0.16,"triangle",0.018);
+      tone(1568,0,0.13,"triangle",0.095);
+      tone(1175,0.10,0.16,"sine",0.065);
+      tone(784,0.22,0.11,"triangle",0.045);
     }
   }catch(error){}
 }
