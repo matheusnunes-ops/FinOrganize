@@ -362,3 +362,7 @@ $("backupFileInput").onchange=e=>{
   const file=e.target.files?.[0];
   importBackupFile(file).finally(()=>{e.target.value="";});
 };
+
+// Teste temporário de áudio acionado diretamente pelo usuário.
+const testSoundBtn=$("testSoundBtn");
+if(testSoundBtn)testSoundBtn.addEventListener("click",()=>{playTransactionSound("income");toast("Teste de áudio acionado.")});
