@@ -345,31 +345,66 @@ const nexorConversation = [];
 
 function nexorFinancialContext(){
   const now = new Date();
-  const monthKey = localDateString().slice(0,7);
+  const todayStr = localDateString();
+  const monthKey = todayStr.slice(0,7);
   const monthTx = transactions.filter(t => (t.date || "").slice(0,7) === monthKey);
   const income = sum(monthTx,"income");
   const expense = sum(monthTx,"expense");
   const pending = bills.filter(b => b.status !== "paid");
-  const overdue = pending.filter(b => b.dueDate < localDateString());
+  const overdue = pending.filter(b => b.dueDate < todayStr);
+  const recentTransactions = [...transactions]
+    .sort((a,b)=>(b.date||"").localeCompare(a.date||"") || Number(b.createdAt||b.id||0)-Number(a.createdAt||a.id||0))
+    .slice(0,12)
+    .map(t=>({
+      tipo:t.type==="income"?"entrada":"despesa",
+      valor:Number(t.amount||0),
+      categoria:t.category||"Não informada",
+      descricao:t.description||"",
+      motivo:t.reason||"",
+      data:t.date||"",
+      pagamento:t.payment==="cash"?"dinheiro":"banco"
+    }));
+  const billDetails = [...bills]
+    .sort((a,b)=>(a.dueDate||"").localeCompare(b.dueDate||""))
+    .slice(0,12)
+    .map(b=>({
+      nome:b.name,
+      valor:Number(b.amount||0),
+      vencimento:b.dueDate||"",
+      status:b.status==="paid"?"paga":"pendente",
+      pagamento:b.payment==="cash"?"dinheiro":"banco",
+      parcela:b.installmentGroup?String(b.installmentNo)+"/"+String(b.installmentCount):"",
+      observacao:b.note||"",
+      pagaEm:b.paidDate||""
+    }));
   const goalSummary = goals.map(g => ({
     nome:g.name, objetivo:Number(g.target||0), guardado:Number(g.saved||0),
-    falta:Math.max(0,Number(g.target||0)-Number(g.saved||0))
+    falta:Math.max(0,Number(g.target||0)-Number(g.saved||0)),
+    prazo:g.deadline||"", descricao:g.description||""
   }));
+  const categoryTotals = Object.entries(monthTx.reduce((a,t)=>{
+    const key=(t.type==="income"?"entradas":"despesas")+" — "+(t.category||"Sem categoria");
+    a[key]=(a[key]||0)+Number(t.amount||0);
+    return a;
+  },{})).map(([categoria,valor])=>({categoria,valor}));
   return JSON.stringify({
-    mes: now.toLocaleDateString("pt-BR",{month:"long",year:"numeric"}),
+    mes:now.toLocaleDateString("pt-BR",{month:"long",year:"numeric"}),
     saldoBanco:Number(balances.bank||0),
     saldoEspecie:Number(balances.cash||0),
     entradasNoMes:income,
     despesasNoMes:expense,
     saldoDoMes:income-expense,
-    despesasPorCategoria: Object.entries(monthTx.filter(t=>t.type==="expense").reduce((a,t)=>{
-      a[t.category]=(a[t.category]||0)+Number(t.amount||0); return a;
-    },{})).map(([categoria,valor])=>({categoria,valor})),
+    totalDeLancamentos:transactions.length,
+    lancamentosDetalhadosRecentes:recentTransactions,
+    totaisPorCategoriaNoMes:categoryTotals,
     metas:goalSummary,
-    reservaEmergencia:{objetivo:Number(emergency.target||0),guardado:Number(emergency.saved||0)},
+    reservaEmergencia:{objetivo:Number(emergency.target||0),guardado:Number(emergency.saved||0),falta:Math.max(0,Number(emergency.target||0)-Number(emergency.saved||0))},
     contasPendentes:pending.length,
     contasAtrasadas:overdue.length,
-    totalContasAtrasadas:overdue.reduce((n,b)=>n+Number(b.amount||0),0)
+    totalContasPendentes:pending.reduce((n,b)=>n+Number(b.amount||0),0),
+    totalContasAtrasadas:overdue.reduce((n,b)=>n+Number(b.amount||0),0),
+    contasEParcelasDetalhadas:billDetails,
+    observacaoDosDados:"Os detalhes incluem até os 12 lançamentos mais recentes e até 12 contas/parcelas. Use os totais gerais para os valores completos; não presuma que a lista limitada representa todo o histórico."
   });
 }
 
