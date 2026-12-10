@@ -397,15 +397,23 @@ $("nexorChatForm").addEventListener("submit",async event=>{
   status.textContent="Nexor está pensando...";
   try{
     const context=nexorFinancialContext();
-    const response=await fetch(NEXOR_API_URL,{
-      method:"POST",
-      headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({
-        message,
-        context,
-        history:nexorConversation.slice(-8)
-      })
-    });
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 25000);
+    let response;
+    try {
+      response = await fetch(NEXOR_API_URL,{
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({
+          message,
+          context,
+          history:nexorConversation.slice(-8)
+        }),
+        signal: controller.signal
+      });
+    } finally {
+      clearTimeout(timeoutId);
+    }
     const data=await response.json().catch(()=>({}));
     if(!response.ok) throw new Error(data.error||"Não foi possível conectar ao Nexor.");
     if(typeof data.answer!=="string" || !data.answer.trim()) throw new Error("O Nexor não retornou uma resposta.");
@@ -413,7 +421,10 @@ $("nexorChatForm").addEventListener("submit",async event=>{
     nexorConversation.push({role:"assistant",text:data.answer.trim()});
     status.textContent="Conectado ao Nexor.";
   }catch(error){
-    addNexorBubble(error.message||"Falha ao conversar com o Nexor.","bot");
+    const messageError = error.name === "AbortError"
+      ? "A conexão com o Nexor demorou mais de 25 segundos. Verifique o Worker e tente novamente."
+      : (error.message||"Falha ao conversar com o Nexor.");
+    addNexorBubble(messageError,"bot");
     status.textContent="Não foi possível concluir esta mensagem. Tente novamente.";
   }finally{
     button.disabled=false;
