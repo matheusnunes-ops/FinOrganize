@@ -232,3 +232,94 @@ render();
     }
   },true);
 });
+
+
+// ===== Backup manual dos dados (V5) =====
+const backupKeys={
+  transactions:"finorganize_transactions",
+  balances:"finorganize_balances",
+  goals:"finorganize_goals",
+  emergency:"finorganize_emergency",
+  bills:"finorganize_bills"
+};
+function createBackup(){
+  return {
+    app:"FinOrganize",
+    backupVersion:1,
+    createdAt:new Date().toISOString(),
+    data:{transactions,balances,goals,emergency,bills}
+  };
+}
+function validateBackup(backup){
+  if(!backup||backup.app!=="FinOrganize"||backup.backupVersion!==1||!backup.data) throw new Error("Este arquivo não é um backup válido do FinOrganize.");
+  const d=backup.data;
+  if(!Array.isArray(d.transactions)||!Array.isArray(d.goals)||!Array.isArray(d.bills)) throw new Error("O backup está incompleto ou danificado.");
+  if(!d.balances||typeof d.balances!=="object"||!d.emergency||typeof d.emergency!=="object") throw new Error("Os dados de saldo ou reserva estão inválidos.");
+  if(!Number.isFinite(Number(d.balances.bank))||!Number.isFinite(Number(d.balances.cash))||!Number.isFinite(Number(d.emergency.target))||!Number.isFinite(Number(d.emergency.saved))) throw new Error("Os valores de saldo ou reserva estão inválidos.");
+  if(d.transactions.some(x=>!x||typeof x!=="object"||!["income","expense"].includes(x.type)||!Number.isFinite(Number(x.amount))||!x.date)) throw new Error("Há um lançamento inválido no backup.");
+  if(d.goals.some(x=>!x||typeof x!=="object"||typeof x.name!=="string"||!Number.isFinite(Number(x.target))||!Number.isFinite(Number(x.saved)))) throw new Error("Há uma meta inválida no backup.");
+  if(d.bills.some(x=>!x||typeof x!=="object"||typeof x.name!=="string"||!Number.isFinite(Number(x.amount))||!x.dueDate||!["pending","paid"].includes(x.status))) throw new Error("Há uma conta ou parcela inválida no backup.");
+  return d;
+}
+function exportBackup(){
+  try{
+    const content=JSON.stringify(createBackup(),null,2);
+    const blob=new Blob([content],{type:"application/json"});
+    const url=URL.createObjectURL(blob);
+    const link=document.createElement("a");
+    link.href=url;
+    link.download="finorganize-backup-"+localDateString()+".json";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+    toast("Backup exportado com sucesso!");
+  }catch(error){
+    toast("Não foi possível exportar o backup.");
+  }
+}
+async function importBackupFile(file){
+  if(!file) return;
+  try{
+    const parsed=JSON.parse(await file.text());
+    const data=validateBackup(parsed);
+    if(!confirm("Restaurar este backup substituirá os dados atuais do aplicativo. Deseja continuar?")) return;
+    const previous={
+      transactions,balances,goals,emergency,bills,
+      storage:Object.fromEntries(Object.values(backupKeys).map(key=>[key,localStorage.getItem(key)]))
+    };
+    try{
+      transactions=data.transactions;
+      balances=data.balances;
+      goals=data.goals;
+      emergency=data.emergency;
+      bills=data.bills;
+      save();
+      saveBills();
+      render();
+      renderBills();
+      toast("Backup restaurado com sucesso!");
+    }catch(error){
+      transactions=previous.transactions;
+      balances=previous.balances;
+      goals=previous.goals;
+      emergency=previous.emergency;
+      bills=previous.bills;
+      for(const [key,value] of Object.entries(previous.storage)){
+        if(value===null) localStorage.removeItem(key);
+        else localStorage.setItem(key,value);
+      }
+      render();
+      renderBills();
+      throw error;
+    }
+  }catch(error){
+    toast(error instanceof SyntaxError?"O arquivo não contém um JSON válido.":(error.message||"Não foi possível restaurar o backup."));
+  }
+}
+$("exportBackupBtn").onclick=exportBackup;
+$("importBackupBtn").onclick=()=>$("backupFileInput").click();
+$("backupFileInput").onchange=e=>{
+  const file=e.target.files?.[0];
+  importBackupFile(file).finally(()=>{e.target.value="";});
+};
