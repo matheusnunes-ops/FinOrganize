@@ -7,40 +7,40 @@ let transactionAudioContext;
 function unlockTransactionAudio(){
   try{
     const AudioContextClass=window.AudioContext||window.webkitAudioContext;
-    if(!AudioContextClass)return;
+    if(!AudioContextClass)return null;
     transactionAudioContext=transactionAudioContext||new AudioContextClass();
     if(transactionAudioContext.state==="suspended")transactionAudioContext.resume().catch(()=>{});
-  }catch(error){}
+    return transactionAudioContext;
+  }catch(error){return null}
 }
 document.addEventListener("pointerdown",unlockTransactionAudio,{passive:true});
 document.addEventListener("keydown",unlockTransactionAudio);
-async function playTransactionSound(type){
+function playTransactionSound(type){
   try{
-    unlockTransactionAudio();
-    const ctx=transactionAudioContext;
+    const ctx=unlockTransactionAudio();
     if(!ctx)return;
-    if(ctx.state==="suspended")await ctx.resume();
-    const start=ctx.currentTime+0.04;
+    const start=ctx.currentTime+0.06;
     const tone=(frequency,delay,duration,wave,volume)=>{
       const osc=ctx.createOscillator(),gain=ctx.createGain();
       osc.type=wave;
       osc.frequency.setValueAtTime(frequency,start+delay);
       gain.gain.setValueAtTime(0.0001,start+delay);
-      gain.gain.exponentialRampToValueAtTime(volume,start+delay+0.015);
+      gain.gain.exponentialRampToValueAtTime(volume,start+delay+0.02);
+      gain.gain.setValueAtTime(volume,start+delay+Math.max(0.025,duration-0.04));
       gain.gain.exponentialRampToValueAtTime(0.0001,start+delay+duration);
       osc.connect(gain);gain.connect(ctx.destination);
       osc.start(start+delay);osc.stop(start+delay+duration+0.03);
     };
     if(type==="income"){
-      tone(587,0,0.16,"sine",0.075);
-      tone(784,0.11,0.18,"sine",0.085);
-      tone(1047,0.23,0.24,"sine",0.075);
+      tone(523,0,0.20,"sine",0.22);
+      tone(659,0.14,0.22,"sine",0.24);
+      tone(784,0.29,0.30,"sine",0.22);
     }else{
-      tone(1568,0,0.13,"triangle",0.095);
-      tone(1175,0.10,0.16,"sine",0.065);
-      tone(784,0.22,0.11,"triangle",0.045);
+      tone(1318,0,0.18,"square",0.12);
+      tone(988,0.13,0.20,"triangle",0.18);
+      tone(784,0.28,0.14,"square",0.10);
     }
-  }catch(error){}
+  }catch(error){console.warn("Som do FinOrganize:",error)}
 }
 function sum(a,t){return a.filter(x=>x.type===t).reduce((n,x)=>n+x.amount,0)}
 function txNode(t,actions=false){let d=document.createElement("div");d.className="transaction";let cat=t.category||"Movimentação",emoji=cat.split(" ")[0];d.innerHTML=`<div class="tx-icon">${emoji}</div><div class="tx-info"><strong></strong><small></small></div><div class="tx-value ${t.type}">${t.type==="income"?"+":"−"} ${money(t.amount)}</div>${actions?'<div class="tx-actions"><button data-edit>Editar</button><button data-delete>Excluir</button></div>':""}`;d.querySelector("strong").textContent=t.description||cat.slice(emoji.length);d.querySelector("small").textContent=cat+" · "+new Date(t.date+"T12:00:00").toLocaleDateString("pt-BR")+" · "+(t.payment==="cash"?"Espécie":"Banco");if(actions){d.querySelector("[data-edit]").onclick=()=>editTx(t.id);d.querySelector("[data-delete]").onclick=()=>deleteTx(t.id)}return d}
