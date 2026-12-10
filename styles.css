@@ -45,3 +45,95 @@
 .nexor-chat-form button{min-width:76px;padding:13px 10px}
 .nexor-chat-form button:disabled{opacity:.6}
 .nexor-chat-status{display:block;color:var(--muted);font-size:10px;margin:9px 2px 0}
+
+
+/* Refinamento visual — identidade minimalista FinOrganize */
+:root{
+  --bg:#09120f;
+  --surface:#111e18;
+  --surface2:#172820;
+  --line:#263a30;
+  --text:#edf5ef;
+  --muted:#91a398;
+  --green:#35c98c;
+  --red:#ff7777;
+}
+body{background:var(--bg);background-image:radial-gradient(ellipse at 50% -15%,#123b2a 0,transparent 48%)}
+.app-shell{background:linear-gradient(180deg,#0c1712 0%,#0a130f 100%)}
+.topbar{height:72px;border-bottom:1px solid #ffffff0a;padding:0 19px}
+.brand{gap:12px}
+.brand-mark{border-radius:12px;background:#123b2b;color:#4de0a2;border:1px solid #276849;box-shadow:none}
+.brand strong{font-size:16px;letter-spacing:-.35px}
+.brand small{font-size:10px;margin-top:2px}
+.icon-btn{background:#14251c;border:1px solid var(--line);box-shadow:none}
+main{padding:22px 17px 28px}
+.eyebrow{font-size:9px;letter-spacing:1.45px;color:#51d69e;margin:2px 0 13px}
+h1{font-size:27px;letter-spacing:-.7px}
+h2{font-size:16px;letter-spacing:-.2px}
+.subheading{font-size:12px;line-height:1.5;margin-bottom:20px}
+.balance-card{
+  padding:21px 19px;border:1px solid #286044;border-radius:19px;
+  background:linear-gradient(115deg,#153526 0%,#10241a 70%,#102019 100%);
+  box-shadow:0 12px 30px #0002;
+}
+.muted{color:#a9bdb1;font-size:11px}
+.balance{font-size:32px;letter-spacing:-1px;margin:9px 0 17px}
+.balance-foot{font-size:10px;color:#9fb3a6;gap:12px}
+.balance-foot b{font-size:11px;color:#e9f5ed}
+.summary-grid{gap:10px;margin:12px 0 25px}
+.summary-card{
+  background:#111e18;border:1px solid #26392f;border-radius:15px;
+  padding:14px;box-shadow:none;
+}
+.summary-card small{font-size:10px;margin:0 0 8px}
+.summary-card strong{font-size:16px;letter-spacing:-.25px}
+.section-block{margin:23px 0}
+.section-heading{margin-bottom:11px}
+.text-btn{font-size:11px;font-weight:700}
+.transaction{background:#111e18;border-color:#26382f;border-radius:13px;padding:12px}
+.tx-icon{background:#172a20;border:1px solid #263e31}
+.tx-info strong{font-size:12px}
+.nexor-card{
+  margin-top:22px;padding:16px;border:1px solid #28543e;border-radius:17px;
+  background:linear-gradient(125deg,#142d20,#101e17 78%);
+  box-shadow:0 10px 24px #0002;
+}
+.nexor-heading{gap:10px}
+.nexor-heading strong{font-size:12px;letter-spacing:1.2px;color:#52d99e}
+.nexor-heading small{font-size:10px}
+.nexor-symbol{width:34px;height:34px;display:grid;place-items:center;border-radius:11px;background:#1a3b2a;font-size:19px}
+.nexor-card p{font-size:11px;line-height:1.55;color:#bdcfc3;margin:12px 0}
+.nexor-home-btn{
+  width:100%;display:flex;align-items:center;justify-content:space-between;
+  padding:12px 13px;border:1px solid #317b55;border-radius:11px;
+  background:#10251a;color:#58dda2;font:600 11px 'DM Sans',system-ui,sans-serif;
+}
+.nexor-home-btn span{font-size:18px;line-height:10px}
+.backup-card{margin:19px 0 26px;padding:15px;border-radius:15px;background:#101c16;border-color:#26392f}
+.backup-card strong{font-size:12px}
+.backup-card p{font-size:10px}
+.backup-actions button{border-radius:10px}
+.goal-card,.bill-card{border-radius:14px;box-shadow:none}
+.progress-track{height:7px}
+.primary-btn,.secondary-btn{border-radius:11px}
+.primary-btn{background:#35c98c;color:#082016}
+.secondary-btn{background:#172820;border-color:#2a4034}
+.search-input,.filters-grid input,.filters-grid select,
+label input,label select{border-radius:11px;background:#111e18;border-color:#2a3d32}
+.bottom-nav{
+  height:72px;padding:7px 5px;background:#0d1913f5;
+  border-top:1px solid #26382f;backdrop-filter:blur(14px)
+}
+.nav-item{gap:4px;color:#819388}
+.nav-item span{font-size:20px}
+.nav-item small{font-size:9px}
+.nav-item.active{color:#4cda9b}
+.nav-item.active span{transform:translateY(-1px)}
+dialog{border-radius:19px;background:#111e18;border-color:#2a4034}
+.nexor-chat{border-radius:15px;background:#101c16}
+.nexor-bubble{font-size:11px}
+@media(max-width:390px){
+  main{padding-left:14px;padding-right:14px}
+  .balance{font-size:29px}
+  .nav-item small{font-size:8px}
+}
