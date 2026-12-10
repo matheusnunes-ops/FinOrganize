@@ -333,6 +333,24 @@ async function importBackupFile(file){
 }
 $("exportBackupBtn").onclick=exportBackup;
 $("importBackupBtn").onclick=()=>$("backupFileInput").click();
+// Limpeza segura dos registros de demonstração, preservando o aplicativo e suas configurações.
+$("resetDemoBtn").onclick=()=>{
+  const total=transactions.length+bills.length+goals.length+
+    ((Number(balances.bank)||0)!==0?1:0)+((Number(balances.cash)||0)!==0?1:0);
+  if(!confirm("Isso apagará todos os lançamentos, saldos, metas, reserva e contas/parcelas deste aparelho. Essa ação não pode ser desfeita. Deseja continuar?")) return;
+  if(!confirm("Última confirmação: você tem certeza de que quer começar do zero?")) return;
+  transactions=[];
+  balances={bank:0,cash:0};
+  goals=[];
+  emergency={target:0,saved:0,created:false};
+  bills=[];
+  save();
+  saveBills();
+  $("nexorChatMessages").innerHTML='<div class="nexor-bubble nexor-bot">Olá! Pode me perguntar sobre suas finanças. 😊</div>';
+  render();
+  renderBills();
+  toast("Dados fictícios removidos. FinOrganize pronto para começar!");
+};
 $("backupFileInput").onchange=e=>{
   const file=e.target.files?.[0];
   importBackupFile(file).finally(()=>{e.target.value="";});
