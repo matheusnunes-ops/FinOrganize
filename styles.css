@@ -22,3 +22,11 @@
 .hidden-fields{display:none}
 .hidden-fields.visible{display:block}
 @media(max-width:390px){.nav-item small{font-size:8px}.nav-item span{font-size:18px}.bottom-nav{padding:6px 3px}}
+
+
+/* Segurança dos dados — backup manual V5 */
+.backup-card{margin:20px 0 28px;padding:17px;background:var(--surface);border:1px solid var(--line);border-radius:17px}
+.backup-card strong{font-size:14px}
+.backup-card p{font-size:11px;line-height:1.55;color:var(--muted);margin:7px 0 13px}
+.backup-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.backup-actions button{font-size:11px;padding:12px 8px}
