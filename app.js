@@ -337,3 +337,87 @@ $("backupFileInput").onchange=e=>{
   const file=e.target.files?.[0];
   importBackupFile(file).finally(()=>{e.target.value="";});
 };
+
+
+// ===== Nexor IA — integração com Gemini =====
+const NEXOR_API_URL = "https://finorganize-nexor.matheusnunes-office.workers.dev";
+const nexorConversation = [];
+
+function nexorFinancialContext(){
+  const now = new Date();
+  const monthKey = localDateString().slice(0,7);
+  const monthTx = transactions.filter(t => (t.date || "").slice(0,7) === monthKey);
+  const income = sum(monthTx,"income");
+  const expense = sum(monthTx,"expense");
+  const pending = bills.filter(b => b.status !== "paid");
+  const overdue = pending.filter(b => b.dueDate < localDateString());
+  const goalSummary = goals.map(g => ({
+    nome:g.name, objetivo:Number(g.target||0), guardado:Number(g.saved||0),
+    falta:Math.max(0,Number(g.target||0)-Number(g.saved||0))
+  }));
+  return JSON.stringify({
+    mes: now.toLocaleDateString("pt-BR",{month:"long",year:"numeric"}),
+    saldoBanco:Number(balances.bank||0),
+    saldoEspecie:Number(balances.cash||0),
+    entradasNoMes:income,
+    despesasNoMes:expense,
+    saldoDoMes:income-expense,
+    despesasPorCategoria: Object.entries(monthTx.filter(t=>t.type==="expense").reduce((a,t)=>{
+      a[t.category]=(a[t.category]||0)+Number(t.amount||0); return a;
+    },{})).map(([categoria,valor])=>({categoria,valor})),
+    metas:goalSummary,
+    reservaEmergencia:{objetivo:Number(emergency.target||0),guardado:Number(emergency.saved||0)},
+    contasPendentes:pending.length,
+    contasAtrasadas:overdue.length,
+    totalContasAtrasadas:overdue.reduce((n,b)=>n+Number(b.amount||0),0)
+  });
+}
+
+function addNexorBubble(text,kind){
+  const area=$("nexorChatMessages");
+  const bubble=document.createElement("div");
+  bubble.className="nexor-bubble "+(kind==="user"?"nexor-user":"nexor-bot");
+  bubble.textContent=text;
+  area.append(bubble);
+  area.scrollTop=area.scrollHeight;
+}
+
+$("nexorChatForm").addEventListener("submit",async event=>{
+  event.preventDefault();
+  const input=$("nexorChatInput");
+  const button=$("nexorSendBtn");
+  const status=$("nexorChatStatus");
+  const message=input.value.trim();
+  if(!message || button.disabled) return;
+  addNexorBubble(message,"user");
+  nexorConversation.push({role:"user",text:message});
+  input.value="";
+  button.disabled=true;
+  button.textContent="Enviando...";
+  status.textContent="Nexor está pensando...";
+  try{
+    const context=nexorFinancialContext();
+    const response=await fetch(NEXOR_API_URL,{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({
+        message,
+        context,
+        history:nexorConversation.slice(-8)
+      })
+    });
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok) throw new Error(data.error||"Não foi possível conectar ao Nexor.");
+    if(typeof data.answer!=="string" || !data.answer.trim()) throw new Error("O Nexor não retornou uma resposta.");
+    addNexorBubble(data.answer.trim(),"bot");
+    nexorConversation.push({role:"assistant",text:data.answer.trim()});
+    status.textContent="Conectado ao Nexor.";
+  }catch(error){
+    addNexorBubble(error.message||"Falha ao conversar com o Nexor.","bot");
+    status.textContent="Não foi possível concluir esta mensagem. Tente novamente.";
+  }finally{
+    button.disabled=false;
+    button.textContent="Enviar";
+    input.focus();
+  }
+});
