@@ -1,4 +1,4 @@
-const C="finorganize-v5-nexor1";
+const C="finorganize-v5-nexor2";
 
 self.addEventListener("install",e=>{
   self.skipWaiting();
