@@ -38,7 +38,18 @@
  <p class="calendar-help">Cadastrar uma conta não desconta seu saldo. O valor só sai da sua conta quando você marcar o compromisso como pago. Parcelamentos criam os vencimentos individuais automaticamente.</p>
 </div>
 </section>
-<section class="screen" id="screen-nexor"><div class="eyebrow">ASSISTENTE FINANCEIRO</div><h1>Nexor</h1><div class="nexor-card"><div class="nexor-heading"><span class="nexor-symbol">✳</span><div><strong>NEXOR</strong><small>Seu parceiro de organização</small></div></div><p>Olá! Estou aqui para ajudar você a entender e organizar suas finanças. A conexão com a inteligência artificial será adicionada em uma próxima etapa.</p></div></section>
+<section class="screen" id="screen-nexor">
+<div class="eyebrow">ASSISTENTE FINANCEIRO</div><h1>Nexor</h1>
+<div class="nexor-card"><div class="nexor-heading"><span class="nexor-symbol">✳</span><div><strong>NEXOR</strong><small>Seu parceiro de organização</small></div></div><p>Olá! Sou o Nexor. Posso ajudar a analisar seus registros, pensar em economias e acompanhar suas metas.</p></div>
+<div class="nexor-chat" aria-label="Conversa com Nexor">
+  <div id="nexorChatMessages" class="nexor-chat-messages" aria-live="polite"><div class="nexor-bubble nexor-bot">Olá! Pode me perguntar sobre suas finanças. 😊</div></div>
+  <form id="nexorChatForm" class="nexor-chat-form">
+    <textarea id="nexorChatInput" rows="2" maxlength="4000" placeholder="Converse com o Nexor..." required></textarea>
+    <button id="nexorSendBtn" class="primary-btn" type="submit">Enviar</button>
+  </form>
+  <small id="nexorChatStatus" class="nexor-chat-status">As respostas dependem da disponibilidade gratuita do Gemini.</small>
+</div>
+</section>
 </main>
 <nav class="bottom-nav"><button class="nav-item active" data-tab="home"><span>⌂</span><small>Início</small></button><button class="nav-item" data-tab="transactions"><span>⇄</span><small>Lançamentos</small></button><button class="nav-item" data-tab="goals"><span>◎</span><small>Metas</small></button><button class="nav-item" data-tab="history"><span>▤</span><small>Histórico</small></button><button class="nav-item" data-tab="calendar"><span>▦</span><small>Contas</small></button><button class="nav-item" data-tab="nexor"><span>✳</span><small>Nexor</small></button></nav></div>
 <dialog id="billDialog"><form id="billForm" method="dialog">
