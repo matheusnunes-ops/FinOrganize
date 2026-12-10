@@ -1,4 +1,4 @@
-const C="finorganize-v5-pwa";
+const C="finorganize-v5-backup";
 
 self.addEventListener("install",e=>{
   self.skipWaiting();
