@@ -1,4 +1,4 @@
-const C="finorganize-v5-soundtest2";
+const C="finorganize-v5-audio1";
 
 self.addEventListener("install",e=>{
   self.skipWaiting();
@@ -8,6 +8,7 @@ self.addEventListener("install",e=>{
       "./index.html",
       "./styles.css",
       "./app.js",
+      "./sounds/coin-entry.mp3",
       "./manifest.webmanifest",
       "./icons/icon-192.png",
       "./icons/icon-512.png"

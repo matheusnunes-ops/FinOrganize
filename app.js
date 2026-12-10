@@ -15,31 +15,30 @@ function unlockTransactionAudio(){
 }
 document.addEventListener("pointerdown",unlockTransactionAudio,{passive:true});
 document.addEventListener("keydown",unlockTransactionAudio);
+const incomeAudio = new Audio("./sounds/coin-entry.mp3");
+incomeAudio.preload = "auto";
+incomeAudio.volume = 0.78;
 function playTransactionSound(type){
   try{
+    if(type==="income"){
+      const sound=incomeAudio.cloneNode();
+      sound.volume=incomeAudio.volume;
+      sound.play().catch(error=>console.warn("Áudio de entrada:",error));
+      return;
+    }
     const ctx=unlockTransactionAudio();
     if(!ctx)return;
     const start=ctx.currentTime+0.06;
     const tone=(frequency,delay,duration,wave,volume)=>{
       const osc=ctx.createOscillator(),gain=ctx.createGain();
-      osc.type=wave;
-      osc.frequency.setValueAtTime(frequency,start+delay);
+      osc.type=wave;osc.frequency.setValueAtTime(frequency,start+delay);
       gain.gain.setValueAtTime(0.0001,start+delay);
       gain.gain.exponentialRampToValueAtTime(volume,start+delay+0.02);
       gain.gain.setValueAtTime(volume,start+delay+Math.max(0.025,duration-0.04));
       gain.gain.exponentialRampToValueAtTime(0.0001,start+delay+duration);
-      osc.connect(gain);gain.connect(ctx.destination);
-      osc.start(start+delay);osc.stop(start+delay+duration+0.03);
+      osc.connect(gain);gain.connect(ctx.destination);osc.start(start+delay);osc.stop(start+delay+duration+0.03);
     };
-    if(type==="income"){
-      tone(523,0,0.20,"sine",0.22);
-      tone(659,0.14,0.22,"sine",0.24);
-      tone(784,0.29,0.30,"sine",0.22);
-    }else{
-      tone(1318,0,0.18,"square",0.12);
-      tone(988,0.13,0.20,"triangle",0.18);
-      tone(784,0.28,0.14,"square",0.10);
-    }
+    tone(1318,0,0.18,"square",0.12);tone(988,0.13,0.20,"triangle",0.18);tone(784,0.28,0.14,"square",0.10);
   }catch(error){console.warn("Som do FinOrganize:",error)}
 }
 function sum(a,t){return a.filter(x=>x.type===t).reduce((n,x)=>n+x.amount,0)}
@@ -362,7 +361,3 @@ $("backupFileInput").onchange=e=>{
   const file=e.target.files?.[0];
   importBackupFile(file).finally(()=>{e.target.value="";});
 };
-
-// Teste temporário de áudio acionado diretamente pelo usuário.
-const testSoundBtn=$("testSoundBtn");
-if(testSoundBtn)testSoundBtn.addEventListener("click",()=>{playTransactionSound("income");toast("Teste de áudio acionado.")});
