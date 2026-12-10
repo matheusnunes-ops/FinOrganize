@@ -3,42 +3,18 @@ const cats={income:["💰 Trabalho/Renda","📈 Investimentos","🎁 Presente re
 let transactions=JSON.parse(localStorage.getItem("finorganize_transactions")||"[]"),balances=JSON.parse(localStorage.getItem("finorganize_balances")||'{"bank":0,"cash":0}'),goals=JSON.parse(localStorage.getItem("finorganize_goals")||"[]"),emergency=JSON.parse(localStorage.getItem("finorganize_emergency")||'{"target":0,"saved":0,"created":false}');
 function save(){localStorage.setItem("finorganize_transactions",JSON.stringify(transactions));localStorage.setItem("finorganize_balances",JSON.stringify(balances));localStorage.setItem("finorganize_goals",JSON.stringify(goals));localStorage.setItem("finorganize_emergency",JSON.stringify(emergency))}
 function toast(s){$("toast").textContent=s;$("toast").classList.add("show");setTimeout(()=>$("toast").classList.remove("show"),2200)}
-let transactionAudioContext;
-function unlockTransactionAudio(){
-  try{
-    const AudioContextClass=window.AudioContext||window.webkitAudioContext;
-    if(!AudioContextClass)return null;
-    transactionAudioContext=transactionAudioContext||new AudioContextClass();
-    if(transactionAudioContext.state==="suspended")transactionAudioContext.resume().catch(()=>{});
-    return transactionAudioContext;
-  }catch(error){return null}
-}
-document.addEventListener("pointerdown",unlockTransactionAudio,{passive:true});
-document.addEventListener("keydown",unlockTransactionAudio);
 const incomeAudio = new Audio("./sounds/coin-entry.mp3");
 incomeAudio.preload = "auto";
 incomeAudio.volume = 0.78;
+const expenseAudio = new Audio("./sounds/cash-register.mp3");
+expenseAudio.preload = "auto";
+expenseAudio.volume = 0.78;
 function playTransactionSound(type){
   try{
-    if(type==="income"){
-      const sound=incomeAudio.cloneNode();
-      sound.volume=incomeAudio.volume;
-      sound.play().catch(error=>console.warn("Áudio de entrada:",error));
-      return;
-    }
-    const ctx=unlockTransactionAudio();
-    if(!ctx)return;
-    const start=ctx.currentTime+0.06;
-    const tone=(frequency,delay,duration,wave,volume)=>{
-      const osc=ctx.createOscillator(),gain=ctx.createGain();
-      osc.type=wave;osc.frequency.setValueAtTime(frequency,start+delay);
-      gain.gain.setValueAtTime(0.0001,start+delay);
-      gain.gain.exponentialRampToValueAtTime(volume,start+delay+0.02);
-      gain.gain.setValueAtTime(volume,start+delay+Math.max(0.025,duration-0.04));
-      gain.gain.exponentialRampToValueAtTime(0.0001,start+delay+duration);
-      osc.connect(gain);gain.connect(ctx.destination);osc.start(start+delay);osc.stop(start+delay+duration+0.03);
-    };
-    tone(1318,0,0.18,"square",0.12);tone(988,0.13,0.20,"triangle",0.18);tone(784,0.28,0.14,"square",0.10);
+    const source=type==="income"?incomeAudio:expenseAudio;
+    const sound=source.cloneNode();
+    sound.volume=source.volume;
+    sound.play().catch(error=>console.warn("Áudio do FinOrganize:",error));
   }catch(error){console.warn("Som do FinOrganize:",error)}
 }
 function sum(a,t){return a.filter(x=>x.type===t).reduce((n,x)=>n+x.amount,0)}
