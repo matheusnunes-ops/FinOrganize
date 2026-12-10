@@ -137,3 +137,22 @@ dialog{border-radius:19px;background:#111e18;border-color:#2a4034}
   .balance{font-size:29px}
   .nav-item small{font-size:8px}
 }
+
+
+/* Resumo — composição minimalista refinada */
+.balance-card-top{display:flex;align-items:center;justify-content:space-between}
+.balance-status{font-size:9px;color:#8fc7a8;letter-spacing:.2px}
+.home-quick-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:13px 0 17px}
+.home-action{min-height:54px;display:flex;align-items:center;justify-content:center;gap:9px;border-radius:13px;border:1px solid var(--line);font:600 11px 'DM Sans',system-ui,sans-serif}
+.home-action span{font-size:17px}
+.home-income{background:#10271c;color:#55d99e;border-color:#244a35}
+.home-expense{background:#211a19;color:#f09a8e;border-color:#49302c}
+.home-goals{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px;margin:22px 0 24px;border:1px solid #293c31;border-radius:15px;background:#101c16}
+.home-goals>div{display:flex;align-items:center;gap:11px;min-width:0}
+.home-goals-icon{width:35px;height:35px;display:grid;place-items:center;border-radius:11px;background:#193526;color:#58dba0;font-size:20px;flex:none}
+.home-goals strong,.home-goals small{display:block}
+.home-goals strong{font-size:12px}
+.home-goals small{margin-top:4px;color:var(--muted);font-size:9px;line-height:1.4}
+.home-goals .text-btn{white-space:nowrap;font-size:10px;padding:8px 0}
+.home-goals .text-btn span{font-size:14px;margin-left:3px}
+@media(hover:hover){.home-action,.nexor-home-btn,.primary-btn,.secondary-btn{transition:transform .16s ease,border-color .16s ease,background .16s ease}.home-action:hover,.nexor-home-btn:hover{transform:translateY(-1px)}}
